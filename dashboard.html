@@ -1,0 +1,220 @@
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>📊 لوحة التسجيلات - جمعية مبرمجي المستقبل</title>
+  <style>
+    :root {
+      --bg: linear-gradient(135deg, #0d1b2a, #1b263b);
+      --table-bg: rgba(255, 255, 255, 0.08);
+      --text: #fff;
+      --accent: #00b4d8;
+      --accent-hover: #0096c7;
+      --border: rgba(255, 255, 255, 0.1);
+    }
+
+    body.light {
+      --bg: linear-gradient(135deg, #ffffff, #e0f7ff);
+      --table-bg: rgba(0, 0, 0, 0.05);
+      --text: #000;
+      --accent: #0077b6;
+      --accent-hover: #023e8a;
+      --border: rgba(0, 0, 0, 0.1);
+    }
+
+    body {
+      font-family: "Segoe UI", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      margin: 0;
+      padding: 20px;
+      min-height: 100vh;
+      transition: 0.5s ease;
+    }
+
+    h1 {
+      text-align: center;
+      color: var(--accent);
+      margin-bottom: 20px;
+    }
+
+    table {
+      width: 95%;
+      margin: 0 auto;
+      border-collapse: collapse;
+      background: var(--table-bg);
+      border-radius: 15px;
+      overflow: hidden;
+      box-shadow: 0 0 20px rgba(0, 0, 0, 0.3);
+      backdrop-filter: blur(10px);
+      transition: 0.3s;
+    }
+
+    th, td {
+      padding: 12px;
+      text-align: center;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      background: var(--accent);
+      color: #fff;
+      font-weight: bold;
+    }
+
+    tr:hover {
+      background: rgba(255, 255, 255, 0.1);
+    }
+
+    td {
+      color: var(--text);
+    }
+
+    .controls {
+      text-align: center;
+      margin-bottom: 20px;
+    }
+
+    .btn {
+      display: inline-block;
+      background: var(--accent);
+      color: #fff;
+      padding: 10px 20px;
+      border-radius: 8px;
+      text-decoration: none;
+      border: none;
+      cursor: pointer;
+      margin: 5px;
+      transition: 0.3s;
+    }
+
+    .btn:hover {
+      background: var(--accent-hover);
+    }
+
+    input, select {
+      padding: 8px;
+      border-radius: 8px;
+      border: none;
+      margin: 5px;
+    }
+
+    @media screen and (max-width: 768px) {
+      table { font-size: 13px; }
+      th, td { padding: 8px; }
+    }
+  </style>
+</head>
+<body>
+  <h1>📊 لوحة التسجيلات</h1>
+
+  <div class="controls">
+    <a href="/form.html" class="btn">⬅️ نموذج التسجيل</a>
+    <button class="btn" onclick="downloadExcel()">📥 تحميل Excel</button>
+    <button class="btn" onclick="downloadPDF()">🧾 تحميل PDF</button>
+    <button class="btn" onclick="clearData()">🧹 مسح الكل</button>
+    <button class="btn" onclick="toggleTheme()">🌙/☀️ الوضع</button>
+    <br>
+    <input type="text" id="searchInput" placeholder="🔍 بحث بالاسم..." oninput="filterData()">
+    <select id="teamFilter" onchange="filterData()">
+      <option value="">كل الفرق</option>
+      <option value="media">الميديا</option>
+      <option value="logistics">اللوجستيك</option>
+      <option value="system">السيستام</option>
+    </select>
+  </div>
+
+  <table id="dataTable">
+    <thead>
+      <tr>
+        <th>الاسم الكامل</th>
+        <th>البريد</th>
+        <th>الهاتف</th>
+        <th>الفريق</th>
+        <th>الملاحظات</th>
+        <th>الوقت</th>
+      </tr>
+    </thead>
+    <tbody><tr><td colspan="6">جارٍ التحميل...</td></tr></tbody>
+  </table>
+
+  <script>
+    let allData = [];
+
+    async function loadData() {
+      const res = await fetch("/api/registrations");
+      allData = await res.json();
+      renderTable(allData);
+    }
+
+    function renderTable(data) {
+      const tbody = document.querySelector("#dataTable tbody");
+      tbody.innerHTML = "";
+      if (data.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6">لا توجد تسجيلات</td></tr>`;
+        return;
+      }
+      data.forEach(r => {
+        const tr = document.createElement("tr");
+        tr.innerHTML = `
+          <td>${r.fullname}</td>
+          <td>${r.email}</td>
+          <td>${r.phone}</td>
+          <td>${r.team}</td>
+          <td>${r.notes || "—"}</td>
+          <td>${r.timestamp}</td>`;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function filterData() {
+      const text = document.getElementById("searchInput").value.toLowerCase();
+      const team = document.getElementById("teamFilter").value;
+      const filtered = allData.filter(r =>
+        (!team || r.team === team) &&
+        (r.fullname.toLowerCase().includes(text))
+      );
+      renderTable(filtered);
+    }
+
+    async function clearData() {
+      if (!confirm("⚠️ هل أنت متأكد من مسح جميع التسجيلات؟")) return;
+      await fetch("/api/registrations", { method: "DELETE" });
+      allData = [];
+      renderTable([]);
+      alert("🧹 تم مسح جميع التسجيلات بنجاح!");
+    }
+
+    function downloadExcel() {
+      if (allData.length === 0) return alert("لا توجد بيانات للتنزيل");
+      const headers = ["الاسم الكامل","البريد","الهاتف","الفريق","الملاحظات","الوقت"];
+      const rows = allData.map(r => [r.fullname, r.email, r.phone, r.team, r.notes || "", r.timestamp]);
+      let csv = headers.join(",") + "\n" + rows.map(r => r.join(",")).join("\n");
+      const blob = new Blob([csv], { type: "text/csv" });
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = "registrations.csv";
+      link.click();
+    }
+
+    function downloadPDF() {
+      const win = window.open("", "_blank");
+      let html = `<h2>تقرير التسجيلات</h2><table border="1" style="border-collapse:collapse;width:100%;text-align:center;">`;
+      html += "<tr><th>الاسم الكامل</th><th>البريد</th><th>الهاتف</th><th>الفريق</th><th>الملاحظات</th><th>الوقت</th></tr>";
+      allData.forEach(r => {
+        html += `<tr><td>${r.fullname}</td><td>${r.email}</td><td>${r.phone}</td><td>${r.team}</td><td>${r.notes || "—"}</td><td>${r.timestamp}</td></tr>`;
+      });
+      html += "</table><script>window.print()<\\/script>";
+      win.document.write(html);
+    }
+
+    function toggleTheme() {
+      document.body.classList.toggle("light");
+    }
+
+    loadData();
+  </script>
+</body>
+</html>

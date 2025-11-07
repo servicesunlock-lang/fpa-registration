@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>نموذج التسجيل - جمعية البرمجة والذكاء الاصطناعي</title>
+<style>
+body{
+  font-family:"Segoe UI",Tahoma;
+  background: url('https://images.unsplash.com/photo-1581092795368-5c3c0d6f49c7?auto=format&fit=crop&w=1600&q=80') no-repeat center center fixed;
+  background-size:cover;
+  color:#fff;
+  display:flex;
+  justify-content:center;
+  padding:40px;
+}
+body::before{
+  content:"";
+  position:fixed; top:0; left:0; right:0; bottom:0;
+  background:rgba(0,0,0,0.6); z-index:0;
+}
+.card{
+  position:relative; z-index:1;
+  background:rgba(255,255,255,0.08);
+  padding:20px;
+  border-radius:12px;
+  width:720px;
+}
+h2{color:#00b4d8;text-align:center;}
+label{display:block;margin-top:10px;}
+input, select, textarea{width:100%;padding:8px;margin-top:6px;border-radius:6px;border:none;background:rgba(255,255,255,0.08);color:#fff;}
+.files input{width:100%;background:transparent;padding:6px 0;}
+button{background:#00b4d8;color:#fff;border:none;padding:12px 16px;border-radius:8px;margin-top:12px;width:100%;cursor:pointer;}
+.msg{margin-top:12px;text-align:center;}
+</style>
+</head>
+<body>
+<div class="card">
+<h2>📝 نموذج التسجيل - جمعية البرمجة والذكاء الاصطناعي – أورلال</h2>
+<form id="regForm">
+<label>الاسم الكامل</label><input name="fullname" required>
+<label>البريد الإلكتروني</label><input name="email" type="email" required>
+<label>رقم الهاتف</label><input name="phone" required placeholder="+213...">
+<label>الفريق</label>
+<select name="team">
+<option value="">— اختر —</option>
+<option value="system">فريق السيستام</option>
+<option value="media">فريق الميديا</option>
+<option value="logistics">فريق اللوجستيك</option>
+</select>
+<label>المستوى الدراسي</label><input name="level" placeholder="مثال: ليسانس/ماجستير/ثانوي">
+<label>الدبلوم (إن وجد)</label><input name="diploma_text" placeholder="اسم الدبلوم أو المؤسسة">
+<label>ملاحظات</label><textarea name="notes" rows="3"></textarea>
+
+<div class="files">
+<label>الصورة الشخصية</label><input type="file" name="photo" accept="image/*" required>
+<label>بطاقة الإقامة</label><input type="file" name="id_card" accept="image/*,application/pdf">
+<label>شهادة الميلاد</label><input type="file" name="birth_cert" accept="image/*,application/pdf">
+<label>شهادة مدرسية</label><input type="file" name="school_cert" accept="image/*,application/pdf">
+<label>الدبلوم</label><input type="file" name="diploma" accept="image/*,application/pdf">
+</div>
+
+<button type="submit">إرسال التسجيل وإنشاء PDF</button>
+<div class="msg" id="msg"></div>
+</form>
+</div>
+
+<script>
+document.getElementById("regForm").addEventListener("submit", async (e)=>{
+e.preventDefault();
+const msg=document.getElementById("msg"); msg.textContent="";
+const form=e.target;
+const fd=new FormData(form);
+try{
+const res=await fetch("/submit",{method:"POST",body:fd});
+const data=await res.json();
+if(!res.ok) throw new Error(data.message||"خطأ");
+window.open(data.pdf,"_blank");
+form.reset();
+}catch(err){console.error(err); msg.textContent="حدث خطأ: "+(err.message||"غير معروف");}
+});
+</script>
+</body>
+</html>
